@@ -186,7 +186,7 @@
   const config = $('config');
 
   // Backend URL: hard-coded if known, otherwise prompts the user
-  const DEFAULT_API = ''; // filled in by deploy script once backend URL is known
+  const DEFAULT_API = 'https://ryantrichardson-face-analyzer-api.hf.space';
   const API_KEY = 'face-analyzer-api-url';
   function getApi(){ return localStorage.getItem(API_KEY) || DEFAULT_API; }
   function setApi(u){ localStorage.setItem(API_KEY, u); }
