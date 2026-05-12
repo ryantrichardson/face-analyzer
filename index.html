@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Face Analyzer" />
+<meta name="theme-color" content="#0a0a0a" />
+<title>Face Analyzer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d9488'/%3E%3Cpath d='M10 12v-2a2 2 0 012-2h2M22 12v-2a2 2 0 00-2-2h-2M10 20v2a2 2 0 002 2h2M22 20v2a2 2 0 01-2 2h-2' stroke='white' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='13' cy='15' r='1.2' fill='white'/%3E%3Ccircle cx='19' cy='15' r='1.2' fill='white'/%3E%3Cpath d='M13 19c1 1 2 1.5 3 1.5s2-.5 3-1.5' stroke='white' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0a0a0a;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#0a0a0a}
+  header{padding:20px 20px 12px;border-bottom:1px solid #1a1a1a}
+  header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em}
+  header p{margin:4px 0 0;font-size:13px;color:#888;line-height:1.4}
+  main{flex:1;padding:16px 20px 100px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .video-wrap{position:relative;width:100%;aspect-ratio:3/4;background:#000;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #1a1a1a}
+  .video-wrap video,.video-wrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .video-wrap video{transform:scaleX(-1)}
+  .video-wrap.front video{transform:scaleX(-1)}
+  .video-wrap.back video{transform:none}
+  .placeholder{display:flex;flex-direction:column;align-items:center;gap:14px;color:#666;text-align:center;padding:24px}
+  .placeholder svg{opacity:.5}
+  .placeholder .start{background:#0d9488;color:#fff;border:none;padding:12px 22px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .placeholder .start:active{background:#0b7a70}
+  .controls{display:flex;gap:8px;margin-top:14px}
+  .controls button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 10px;border-radius:10px;font-size:14px;font-weight:600;border:1px solid #2a2a2a;background:#141414;color:#e5e5e5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .controls button.primary{background:#0d9488;color:#fff;border-color:#0d9488}
+  .controls button.primary:active{background:#0b7a70}
+  .controls button.accent{background:#14b8a6;color:#fff;border-color:#14b8a6}
+  .controls button:disabled{opacity:.4;cursor:not-allowed}
+  .auto{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;background:#0f0f0f;border:1px solid #1a1a1a;border-radius:10px;font-size:13px;color:#aaa}
+  .switch{position:relative;width:36px;height:20px;background:#333;border-radius:20px;cursor:pointer;flex-shrink:0;transition:background .2s}
+  .switch.on{background:#0d9488}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s}
+  .switch.on::after{transform:translateX(16px)}
+  .result{margin-top:14px;padding:14px;background:#0f0f0f;border:1px solid #1f1f1f;border-radius:12px}
+  .result h3{margin:0 0 10px;font-size:13px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .result-grid .cell{background:#141414;padding:10px 12px;border-radius:8px}
+  .result-grid .label{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.05em}
+  .result-grid .value{font-size:17px;color:#fff;font-weight:600;margin-top:2px}
+  .status{margin-top:10px;font-size:12px;color:#888;text-align:center;min-height:16px}
+  .status.err{color:#f87171}
+  .logs-empty{text-align:center;color:#666;padding:40px 20px;font-size:14px}
+  .log-item{display:flex;gap:12px;padding:12px;background:#0f0f0f;border:1px solid #1a1a1a;border-radius:10px;margin-bottom:10px}
+  .log-thumb{width:64px;height:64px;border-radius:8px;background:#000;flex-shrink:0;object-fit:cover}
+  .log-body{flex:1;min-width:0}
+  .log-time{font-size:11px;color:#777;margin-bottom:4px}
+  .log-stats{font-size:13px;color:#e5e5e5;line-height:1.4}
+  .log-delete{background:none;border:none;color:#666;cursor:pointer;font-size:18px;padding:4px}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a0a0a;border-top:1px solid #1f1f1f;padding-bottom:env(safe-area-inset-bottom);max-width:480px;margin:0 auto}
+  nav.tabs button{flex:1;background:none;border:none;padding:14px 8px;color:#666;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  nav.tabs button.active{color:#0d9488}
+  .clear-btn{background:#1a1a1a;border:1px solid #2a2a2a;color:#aaa;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;margin-bottom:14px}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Face Analyzer</h1>
+    <p>On-device age, gender &amp; expression inference. Runs entirely in your browser — nothing leaves your phone.</p>
+  </header>
+
+  <main id="view-live">
+    <div id="video-wrap" class="video-wrap front">
+      <div class="placeholder" id="placeholder">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="4"/></svg>
+        <div>Camera is off</div>
+        <button class="start" id="btn-start-big">Start camera</button>
+      </div>
+      <video id="video" playsinline autoplay muted class="hidden"></video>
+      <canvas id="overlay" class="hidden"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="btn-start" class="primary">▶ Start</button>
+      <button id="btn-capture" class="accent" disabled>⊡ Capture</button>
+      <button id="btn-flip" disabled>↻ Flip</button>
+    </div>
+
+    <div class="auto">
+      <div id="auto-switch" class="switch"></div>
+      <div id="auto-label">Auto capture every 2.5s</div>
+    </div>
+
+    <div id="result" class="result hidden">
+      <h3>Latest result</h3>
+      <div class="result-grid">
+        <div class="cell"><div class="label">Age</div><div class="value" id="r-age">—</div></div>
+        <div class="cell"><div class="label">Gender</div><div class="value" id="r-gender">—</div></div>
+        <div class="cell"><div class="label">Expression</div><div class="value" id="r-expr">—</div></div>
+        <div class="cell"><div class="label">Confidence</div><div class="value" id="r-conf">—</div></div>
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+  </main>
+
+  <main id="view-logs" class="hidden">
+    <button class="clear-btn" id="btn-clear">Clear all logs</button>
+    <div id="logs-list"></div>
+  </main>
+
+  <nav class="tabs">
+    <button id="tab-live" class="active">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="4"/></svg>
+      Live
+    </button>
+    <button id="tab-logs">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Logs
+    </button>
+  </nav>
+</div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const video = $('video');
+  const overlay = $('overlay');
+  const placeholder = $('placeholder');
+  const videoWrap = $('video-wrap');
+  const btnStart = $('btn-start');
+  const btnStartBig = $('btn-start-big');
+  const btnCapture = $('btn-capture');
+  const btnFlip = $('btn-flip');
+  const status = $('status');
+  const result = $('result');
+  const autoSwitch = $('auto-switch');
+  const autoLabel = $('auto-label');
+  const logsList = $('logs-list');
+
+  let stream = null;
+  let facing = 'user';
+  let modelsLoaded = false;
+  let autoTimer = null;
+  let autoOn = false;
+
+  const LOGS_KEY = 'face-analyzer-logs-v1';
+  function loadLogs(){ try { return JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); } catch(e){ return []; } }
+  function saveLogs(logs){ try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs.slice(0,50))); } catch(e){} }
+  function renderLogs(){
+    const logs = loadLogs();
+    if (logs.length === 0) { logsList.innerHTML = '<div class="logs-empty">No captures yet. Start the camera and tap Capture.</div>'; return; }
+    logsList.innerHTML = logs.map((l,i) => `
+      <div class="log-item">
+        <img class="log-thumb" src="${l.thumb}" alt="" />
+        <div class="log-body">
+          <div class="log-time">${new Date(l.t).toLocaleString()}</div>
+          <div class="log-stats">Age ${l.age} · ${l.gender} · ${l.expr}</div>
+        </div>
+        <button class="log-delete" data-i="${i}" aria-label="Delete">×</button>
+      </div>`).join('');
+    logsList.querySelectorAll('.log-delete').forEach(b => b.onclick = () => {
+      const arr = loadLogs(); arr.splice(+b.dataset.i, 1); saveLogs(arr); renderLogs();
+    });
+  }
+  $('btn-clear').onclick = () => { saveLogs([]); renderLogs(); };
+
+  $('tab-live').onclick = () => switchTab('live');
+  $('tab-logs').onclick = () => switchTab('logs');
+  function switchTab(t){
+    $('view-live').classList.toggle('hidden', t!=='live');
+    $('view-logs').classList.toggle('hidden', t!=='logs');
+    $('tab-live').classList.toggle('active', t==='live');
+    $('tab-logs').classList.toggle('active', t==='logs');
+    if (t==='logs') renderLogs();
+  }
+
+  async function loadModels(){
+    if (modelsLoaded) return;
+    status.classList.remove('err'); status.textContent = 'Loading models…';
+    const URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model';
+    try {
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(URL),
+        faceapi.nets.ageGenderNet.loadFromUri(URL),
+        faceapi.nets.faceExpressionNet.loadFromUri(URL),
+      ]);
+      modelsLoaded = true;
+      status.textContent = '';
+    } catch(e){
+      console.error(e);
+      status.classList.add('err'); status.textContent = 'Could not load models. Check your connection.';
+    }
+  }
+
+  async function startCamera(){
+    status.classList.remove('err');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.classList.add('err');
+      status.textContent = 'Your browser does not expose camera APIs here. Open this page in Safari or Chrome directly.';
+      return;
+    }
+    status.textContent = 'Requesting camera…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 960 } },
+        audio: false
+      });
+      video.srcObject = stream;
+      video.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      videoWrap.classList.toggle('front', facing==='user');
+      videoWrap.classList.toggle('back', facing!=='user');
+      await video.play();
+      btnCapture.disabled = false;
+      btnFlip.disabled = false;
+      btnStart.textContent = '■ Stop';
+      status.textContent = '';
+      loadModels();
+    } catch(e){
+      console.error(e);
+      status.classList.add('err');
+      if (e.name === 'NotAllowedError') status.textContent = 'Camera permission denied. Allow it in Safari/Chrome site settings.';
+      else if (e.name === 'NotFoundError') status.textContent = 'No camera found on this device.';
+      else if (e.name === 'NotReadableError') status.textContent = 'Camera is in use by another app.';
+      else status.textContent = 'Camera error: ' + (e.message || e.name);
+    }
+  }
+  function stopCamera(){
+    if (autoOn) toggleAuto();
+    if (stream) { stream.getTracks().forEach(t=>t.stop()); stream = null; }
+    video.srcObject = null;
+    video.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    btnCapture.disabled = true;
+    btnFlip.disabled = true;
+    btnStart.textContent = '▶ Start';
+  }
+
+  btnStart.onclick = () => { if (stream) stopCamera(); else startCamera(); };
+  btnStartBig.onclick = startCamera;
+  btnFlip.onclick = async () => {
+    facing = facing === 'user' ? 'environment' : 'user';
+    if (stream) { stream.getTracks().forEach(t=>t.stop()); stream = null; await startCamera(); }
+  };
+
+  async function capture(){
+    if (!stream) return;
+    if (!modelsLoaded) { status.textContent = 'Models still loading…'; return; }
+    status.textContent = 'Analyzing…';
+    try {
+      const det = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 }))
+        .withAgeAndGender()
+        .withFaceExpressions();
+      if (!det) { status.textContent = 'No face detected. Try again.'; return; }
+      const age = Math.round(det.age);
+      const gender = det.gender;
+      const conf = Math.round(det.genderProbability * 100);
+      let expr = 'neutral', exprMax = 0;
+      for (const [k,v] of Object.entries(det.expressions)) { if (v > exprMax) { exprMax = v; expr = k; } }
+
+      $('r-age').textContent = age;
+      $('r-gender').textContent = gender;
+      $('r-expr').textContent = expr;
+      $('r-conf').textContent = conf + '%';
+      result.classList.remove('hidden');
+      status.textContent = '';
+
+      // thumbnail
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 128;
+      const ctx = c.getContext('2d');
+      if (facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, 0, 0, c.width, c.height);
+      const thumb = c.toDataURL('image/jpeg', 0.7);
+
+      const logs = loadLogs();
+      logs.unshift({ t: Date.now(), age, gender, expr, conf, thumb });
+      saveLogs(logs);
+    } catch(e){
+      console.error(e);
+      status.classList.add('err');
+      status.textContent = 'Analysis failed: ' + (e.message || e.name);
+    }
+  }
+  btnCapture.onclick = capture;
+
+  function toggleAuto(){
+    autoOn = !autoOn;
+    autoSwitch.classList.toggle('on', autoOn);
+    autoLabel.textContent = autoOn ? 'Auto capture: ON (every 2.5s)' : 'Auto capture every 2.5s';
+    if (autoOn) autoTimer = setInterval(()=>{ if (stream) capture(); }, 2500);
+    else { clearInterval(autoTimer); autoTimer = null; }
+  }
+  autoSwitch.onclick = toggleAuto;
+
+  // Surface helpful diagnostics if camera is blocked at the policy level
+  if (!window.isSecureContext) {
+    status.classList.add('err');
+    status.textContent = 'This page must be served over HTTPS for the camera to work.';
+  }
+})();
+</script>
+</body>
+</html>
